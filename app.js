@@ -12,6 +12,14 @@ doc:'M5 2h10l5 5v15H5zM14 2v6h6M9 12h7M9 16h6',grid:'M3 4h18v16H3zM3 10h18M10 10
 const $=s=>document.querySelector(s), icon=k=>'<i data-i="'+k+'" aria-hidden="true"></i>';
 function paint(){document.querySelectorAll('i[data-i]:empty').forEach(i=>i.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="'+paths[i.dataset.i]+'"/></svg>')}
 
+// Switches for supported, independently implemented interface features.
+const ui = Object.freeze({
+  quickSearch: true,
+  scrollNavigation: true,
+  backdropDismiss: true,
+  searchField: true
+});
+
 const steps = [
   {
     name: '写初稿', icon: 'pen', about: '从读者最想知道的问题入手，整理素材，写出一版完整的草稿。',
@@ -57,6 +65,15 @@ function show(title, html) {
   dialog.scrollTop = 0;
 }
 $('#close').onclick = () => dialog.close();
+if (ui.backdropDismiss) {
+  dialog.addEventListener('click', event => {
+    // An accidental click outside an editor must not discard unfinished work.
+    if (event.target !== dialog || inner.querySelector('textarea, form')) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  });
+}
 dialog.onclose = () => { inner.replaceChildren(); };
 
 function updateCount() {
@@ -138,6 +155,10 @@ $('#topic').onclick = () => {
 $('#search').onclick = () => {
   show('搜索工具','<input id="query" aria-label="搜索工具" placeholder="输入写作、发布或配图等关键词"><div id="result"></div>');
   const input = $('#query');
+  if (ui.searchField) {
+    input.type = 'search';
+    input.autocomplete = 'off';
+  }
   input.oninput = () => {
     const query = input.value.trim().toLowerCase();
     $('#result').innerHTML = list.map((item,i) =>
@@ -149,15 +170,36 @@ $('#search').onclick = () => {
   input.oninput();
   input.focus();
 };
+if (ui.quickSearch) {
+  $('#search').title = '搜索工具（/、Ctrl+K 或 ⌘K）';
+  $('#search').setAttribute('aria-keyshortcuts', '/ Control+k Meta+k');
+}
 document.addEventListener('keydown',e => {
-  if (!dialog.open && e.key==='/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  if (dialog.open || e.isComposing || e.altKey || e.defaultPrevented || e.repeat) return;
+  const shortcut = ui.quickSearch && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'k';
+  if (shortcut || (e.key==='/' && !e.ctrlKey && !e.metaKey)) {
     e.preventDefault();
     $('#search').click();
   }
 });
 $('#help').onclick = () => show('使用指南','<ol><li>填写文章主题，或直接选一个创作步骤。</li><li>打开「预览与编辑」，把方括号里的内容换成你的素材，再复制给写作助手。</li><li>发布前打开自查清单，逐项检查。主题和勾选进度会在刷新页面时清空。</li></ol><p>页面不会主动上传内容。粘贴给其他工具前，请先检查是否包含敏感信息。</p>');
 function highlightLink() {
-  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('current',a.hash===(location.hash||'#home')));
+  let current = location.hash || '#home';
+  const height = document.documentElement.scrollHeight;
+  if (ui.scrollNavigation && height > window.innerHeight + 2) {
+    const end = window.scrollY + window.innerHeight >= height - 2;
+    const visible = $('#library').getBoundingClientRect().top <= window.innerHeight * 0.45;
+    current = end || visible ? '#library' : '#home';
+  }
+  document.querySelectorAll('nav a').forEach(a => {
+    a.classList.toggle('current',a.hash === current);
+    if (a.hash === current) a.setAttribute('aria-current', 'location');
+    else a.removeAttribute('aria-current');
+  });
+}
+if (ui.scrollNavigation) {
+  window.addEventListener('scroll',highlightLink,{passive:true});
+  window.addEventListener('resize',highlightLink);
 }
 window.addEventListener('hashchange',highlightLink);
 highlightLink();
