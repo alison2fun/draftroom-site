@@ -125,63 +125,76 @@ kbd{margin-left:6px}
 .featured:hover .open-label{background:#174dbf;text-decoration:none}
 
 
+
 .brand b{font-style:normal}
-
-.card p{margin-bottom:24px}
-
-.resource{text-align:left}
-
+.hero p{max-width:58%}
+.resource,.sideLink{text-align:left}
+.desc{display:block;color:var(--muted);font-size:14px;margin-top:2px}
 .open-label{margin-left:auto;color:var(--blue);font-size:14px;white-space:nowrap}
-
-#topic{max-width:60%}
-
-#topic span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-textarea{font:inherit;display:block;color:inherit;border:1px solid #c1d2ed;border-radius:10px;padding:14px;line-height:1.75;resize:vertical;width:100%;margin:10px 0 16px}
-
-label.item{cursor:pointer;display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
-
-.item input{width:18px;height:18px;flex:none;accent-color:var(--blue)}
-
-.item:has(:checked){color:#61728c;text-decoration:line-through}
-
+.locked{background:#eff2f7;box-shadow:none;--pale:#e1e7ef;--ink:#8492a8;color:#68778e}
+.locked .tag{font-family:inherit;background:#e3e8f0}
+.lockedNote,.follow,.quick{font-size:14px;display:flex;justify-content:center;align-items:center;text-align:center;width:100%}
+.lockedNote{background:#e7ebf2;border:1px solid #d8dfeb;padding:8px;gap:7px;margin-top:auto;border-radius:9px;min-height:41px}
+.quick,.follow{gap:0;margin-top:15px;min-height:25px}
+.quick button{flex:1;gap:6px;font-size:14px;color:#4d6384;line-height:1.5}
+.quick button+button{border-left:1px solid #d7e0eb}
+.quick button:hover,.back,.modes .outline{color:var(--blue)}
+.other{display:grid;align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
+.side{padding:18px 23px;display:flex;flex-direction:column;justify-content:center}
+.sideLink{display:flex;flex:1;gap:15px;width:100%;justify-content:flex-start}
+.sideLink .icon{width:40px;height:40px;font-size:19px;border-radius:11px}
+.sideLink b{font-size:17px}
+.sideLink>i:last-child{margin-left:auto;color:#8696ad}
+.side .install{margin-top:12px}
+.side .install button{color:#245fe9;border:1px solid #ccdcff;padding:6px;min-height:36px}
+.side .primary{background:#edf4ff}
+.side .primary:hover{background:#deebff}
+#more{margin-top:18px}
+#more summary{cursor:pointer;color:#506381;text-align:center;font-size:14px;list-style:none}
+#more summary::-webkit-details-marker{display:none}
+#more summary:hover{color:var(--blue)}
+#more summary:after{display:inline-block;content:'';width:6px;height:6px;border-bottom:1.5px solid;border-right:1.5px solid;transform:translateY(-3px) rotate(45deg);margin-left:10px}
+#more[open] summary:after{transform:rotate(225deg)}
+#more[open] summary span:first-child,#more:not([open]) summary span:last-child{display:none}
+#more-list{margin-top:16px}
 #status:not(:empty){margin-top:12px;color:#164993;font-size:14px}
-
+#inner .tag{margin:0 0 14px}
+.back{display:block;margin:0 0 12px;font-size:14px}
+.source{margin-top:16px}
+.source summary{cursor:pointer;color:var(--blue)}
+textarea{font:inherit;color:inherit;width:100%;resize:vertical}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+.row span{white-space:nowrap}
+dialog .actions{margin-top:16px}
+@media(max-width:1080px){
+  .bar{gap:25px}.tools{gap:13px}nav{gap:18px}.card{padding:18px}.install button{padding:8px 6px;gap:4px;font-size:13px}
+  .quick button,.lockedNote,.follow{font-size:13px}.tag{font-size:12px}.hero p{max-width:62%;font-size:15px}
+}
+@media(max-width:960px){
+  .card{padding:15px}.card p{font-size:15px}.bar{gap:18px}
+  .install button i,.quick i{display:none}.actions{gap:6px}.side{padding:16px}
+  #search span,kbd{display:none}.quick button{font-size:13px}.quick button+button{flex:1.3}
+  .lockedNote,.follow{font-size:12px}.hero p{max-width:56%}
+}
 @media(max-width:760px){
-  html{scroll-padding-top:70px}
-.wrap{width:92%}
-.bar{height:60px;gap:8px}
-
-  .brand b{font-size:21px}
-nav,.brand span,#help i{display:none}
-
-  .hero{padding:21px 18px;margin:18px 0}
-.hero h1{font-size:23px}
-.hero p{font-size:14px}
-
-  #cards,#resources{grid-template-columns:1fr}
-.card{padding:19px}
-
-  .card h2{margin:9px 0 4px;font-size:20px}
-.card p{min-height:0;margin-bottom:15px}
-
-  .card:not(:last-child):after{display:none}
-.icon{height:40px;width:40px;font-size:19px}
-
-  #library{margin:24px 0}
-.heading h2{font-size:20px}
-.heading small{font-size:12px}
-
-  .resource{padding:14px;gap:10px}
-.featured b{font-size:16px}
-.featured>i:first-child{padding:7px;font-size:16px}
-
-  .featured .open-label{padding:6px 10px}
-dialog{padding:22px}
-
+  html{scroll-padding-top:70px}.wrap{width:92%}.bar{height:60px;gap:8px}.brand b{font-size:20px}
+  .brand span{font-size:15px;padding-left:9px;margin-left:0}
+  nav,#help i{display:none}.tools{gap:9px}#search{background:none;border:none;padding:4px}
+  .hero{padding:21px 18px;margin:18px 0}.hero h1{font-size:23px}.hero p{font-size:14px;max-width:65%;margin-bottom:14px}
+  .hero img{width:40%;right:-3%;top:7%}.manual{font-size:13px;padding:6px 10px;min-height:36px}
+  #cards,#resources,#more-list,.other{grid-template-columns:1fr;gap:12px}
+  .card{padding:18px;display:grid;grid-template-columns:40px 1fr auto;gap:10px}
+  .iconrow{display:contents}.card h2{grid-row:1;grid-column:2;font-size:20px;margin:0;align-self:center}
+  .card .label{grid-row:1;grid-column:3;align-self:center;font-size:11px}
+  .card p,.card .tag,.card .actions,.card .quick,.lockedNote,.follow{grid-column:1/-1;margin:0;min-height:0}
+  .tag{justify-self:start}.lockedNote,.follow{font-size:13px}.card:not(:last-child):after{display:none}
+  .icon{height:40px;width:40px;font-size:19px}.install button i,.quick i{display:inline-flex}
+  .other{margin-top:12px}.sideLink{gap:11px}.sideLink b{font-size:16px}
+  #library{margin:25px 0}.heading h2{font-size:20px}.heading small{font-size:12px}
+  .resource{padding:14px;gap:10px}.featured b{font-size:17px}.featured>i:first-child{padding:7px;font-size:16px}
+  .featured .open-label{padding:6px 10px}.desc{font-size:13px}dialog{padding:22px}
+  dialog .actions>*{font-size:13px;padding:8px 5px}.row{font-size:14px;gap:6px}
 }
-
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}
-}
-
+@media(max-width:400px){.brand span{display:none}.heading{flex-wrap:wrap}.heading small{font-size:11px}.actions button i{display:none}.featured{display:grid;grid-template-columns:auto 1fr}.featured .open-label{grid-column:1/-1;justify-self:stretch;text-align:center;margin:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 

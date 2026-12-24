@@ -20,186 +20,284 @@ const ui = Object.freeze({
   searchField: true
 });
 
-const steps = [
-  {
-    name: '写初稿', icon: 'pen', about: '从读者最想知道的问题入手，整理素材，写出一版完整的草稿。',
-    prompt: '请根据我提供的素材写一篇短文。先用一句话回答读者最关心的问题，再按实际操作顺序展开。把必要条件放在相关步骤前，用一个例子解释最难理解的地方。素材不足时先向我提问，避免编造细节。\n\n目标读者：[填写读者]\n素材：[粘贴笔记或资料]'
-  },
-  {
-    name: '审读与修改', icon: 'review', about: '找出证据不足的说法和让人读不懂的句子，并给出具体改法。',
-    prompt: '请以第一次接触这个主题的读者视角审读下文。先指出影响理解或操作的问题，引用原句并给出更清楚的改写。对照我给的资料核实数字和适用条件。无法验证的内容请单列，并说明还需要什么证据。\n\n原稿：[粘贴原稿]\n参考资料：[填入依据]'
-  },
-  {
-    name: '准备发布', icon: 'send', about: '用定稿生成标题、摘要和配图说明，整理发布前要检查的细节。',
-    prompt: '请根据定稿给出三个标题和一段 80 字以内的摘要。保留原文的适用范围，避免夸大效果。如果提供了配图，请为每张图写一句替代文本。最后列出需要人工检查的链接、显示效果和发布设置。只准备材料，不执行发布。\n\n定稿：[粘贴文章]'
-  }
-];
-const guides = [
-  {
-    name:'发布前自查', icon:'check', about:'逐项确认内容、配图和阅读体验。',
-    items:['标题说清了读者能解决什么问题。','数字、引用和适用条件都有可靠依据。','按文中的步骤走一遍，能得到预期结果。','配图清晰，已核对使用权限并遮住私人信息。','链接可用，目标读者有权限打开。','在手机和电脑上都预览过文章。']
-  },
-  {
-    name:'如何写好开头', icon:'book', about:'帮读者快速判断这篇文章是否适合自己。',
-    items:['先写读者想完成的事，把背景留到需要的时候再讲。','如果读者的起点不同，给每种情况一个直接入口。','例如，写一篇照片整理指南时，可以让读者选择「第一次整理」或「只想删除重复照片」。']
-  },
-  {
-    name:'配图怎么选', icon:'doc', about:'判断何时需要截图、示意图或实物照片。',
-    items:['按钮难找时，截下按钮和周围的界面，标出要点的位置。','说明先后顺序或分支时，用箭头和简短标签画出路径。','需要辨认实物差异时，用相同角度的真实照片对照，再用文字说明看哪里。']
-  }
-];
 
-let topic = '';
-let timer;
-const checked = new Set();
-const dialog = $('#panel');
-const inner = $('#inner');
-const list = [...steps,...guides];
-
-function show(title, html) {
-  $('#title').textContent = title;
-  $('#status').textContent = '';
-  inner.innerHTML = html;
-  paint();
-  if (!dialog.open) dialog.showModal();
-  dialog.scrollTop = 0;
-}
-$('#close').onclick = () => dialog.close();
-if (ui.backdropDismiss) {
-  dialog.addEventListener('click', event => {
-    // An accidental click outside an editor must not discard unfinished work.
-    if (event.target !== dialog || inner.querySelector('textarea, form')) return;
-    const box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right ||
-        event.clientY < box.top || event.clientY > box.bottom) dialog.close();
-  });
-}
-dialog.onclose = () => { inner.replaceChildren(); };
-
-function updateCount() {
-  const count = checked.size + ' / ' + guides[0].items.length;
-  $('#count').textContent = count;
-  if ($('#progress')) $('#progress').textContent = '已完成 ' + count;
-}
-function promptFor(index) {
-  return '文章主题：' + (topic || '[填写主题]') + '\n\n' + steps[index].prompt;
-}
-async function copy(value) {
-  try {
-    await navigator.clipboard.writeText(value);
-    if (dialog.open) {
-      $('#status').textContent = '已复制，可以粘贴到写作助手中。';
-    } else {
-      const toast = $('#toast');
-      toast.textContent = '提示词已复制';
-      toast.classList.add('show');
-      clearTimeout(timer);
-      timer = setTimeout(() => toast.classList.remove('show'), 2000);
-    }
-  } catch {
-    show('手动复制提示词','<p>浏览器未允许自动复制，请复制下方选中的文字。</p><textarea rows="9" aria-label="提示词"></textarea>');
-    $('textarea').value = value;
-    $('textarea').select();
-  }
-}
-function openTool(index) {
-  const entry = list[index];
-  if (index < steps.length) {
-    show(entry.name,'<p>可在这里修改本次提示词，关闭后恢复模板。</p><textarea rows="9" aria-label="编辑提示词"></textarea><button class="primary" id="copy">'+icon('copy')+'复制提示词</button>');
-    $('textarea').value = promptFor(index);
-    $('#copy').onclick = () => copy($('textarea').value);
-  } else if (entry === guides[0]) {
-    show(entry.name,entry.items.map((item,i) => '<label class="item"><input type="checkbox" '+(checked.has(i)?'checked':'')+'>'+item+'</label>').join('')+'<small id="progress" aria-live="polite"></small>');
-    inner.querySelectorAll('input').forEach((box,i) => {
-      box.onchange = () => {
-        if (box.checked) checked.add(i);
-        else checked.delete(i);
-        updateCount();
-      };
-    });
-    updateCount();
-  } else {
-    show(entry.name,'<ol>'+entry.items.map(item=>'<li>'+item+'</li>').join('')+'</ol>');
-  }
-}
-$('#cards').innerHTML = steps.map((step,i) =>
-  '<article class="card c'+i+'"><div class="iconrow"><span class="icon">'+icon(step.icon)+'</span><span class="label">STEP 0'+(i+1)+'</span></div>'+
-  '<h2>'+step.name+'</h2><p>'+step.about+'</p><div class="actions"><button class="primary" data-copy="'+i+'">'+icon('copy')+'复制提示词</button><button class="outline" data-open="'+i+'">预览与编辑</button></div></article>'
-).join('');
-$('#resources').innerHTML = guides.map((guide,i) =>
-  '<button class="resource '+(i===0?'featured':'')+'" data-open="'+(i+steps.length)+'">'+icon(guide.icon)+'<div><b>'+guide.name+'</b><p>'+guide.about+'</p></div>'+
-  (i===0?'<span class="open-label" id="count"></span>':icon('go'))+'</button>'
-).join('');
-updateCount();
-paint();
-document.addEventListener('click', event => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  if (button.hasAttribute('data-open')) openTool(Number(button.dataset.open));
-  if (button.hasAttribute('data-copy')) copy(promptFor(Number(button.dataset.copy)));
+Object.assign(paths,{
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  history:'M3 5v6h6M3.5 11a9 9 0 1 1 2.6 7M12 7v6l4 2'
 });
-$('#topic').onclick = () => {
-  show('文章主题','<form><input id="query" aria-label="文章主题" maxlength="100" placeholder="例如，如何整理旅行照片"><p>主题会自动填入三份提示词。更换主题会重置自查进度。</p><br><button class="primary">应用主题</button></form>');
-  const input = $('#query');
-  input.value = topic;
-  input.focus();
-  $('form').onsubmit = e => {
-    e.preventDefault();
-    if (input.value.trim() !== topic) checked.clear();
-    topic = input.value.trim();
-    $('#topic span').textContent = topic || '填写文章主题';
-    updateCount();
-    dialog.close();
-  };
-};
-$('#search').onclick = () => {
-  show('搜索工具','<input id="query" aria-label="搜索工具" placeholder="输入写作、发布或配图等关键词"><div id="result"></div>');
-  const input = $('#query');
-  if (ui.searchField) {
-    input.type = 'search';
-    input.autocomplete = 'off';
+
+const jobs = [
+  {
+    name:'帮助文档写作', glyph:'pen', verb:'写作', skill:'draftroom-writing',
+    intro:'输入选题或原稿链接，生成中英文图文稿、网页预览和核查记录。',
+    how:['写清读者想做什么、卡在哪一步。重写时附上原稿。','对照产品界面核对步骤和截图。不确定的规则先找业务负责人或主管确认。','补齐依据，整理好新稿、预览和核查记录，再交给编辑。'],
+    modes:[
+      ['写新稿','围绕[选题]写一篇帮助文档。读者想[完成的操作]，现在遇到[具体问题]。请根据[已核实的资料]写清准备条件、操作步骤和成功标志。需要配图时标明截图位置，缺少依据的部分单列。请给出中英文图文稿、网页预览和核查记录，先不发布。'],
+      ['重写原稿','请重写[原稿链接或正文]，保留原稿。根据读者遇到的不同情况设置跳转入口。核对每一步的按钮名称、截图和实际结果，删掉重复说明。另交中英文新稿、网页预览和核查记录，标出还需要向业务方核实的内容。']
+    ],ref:1
+  },
+  {
+    name:'技术审核', glyph:'review', locked:true,
+    intro:'内容人员先向业务负责人或主管确认疑问，再送审。编辑复核技术细节、英文表达和图文一致性。'
+  },
+  {
+    name:'发布与回填', glyph:'send', verb:'发布', skill:'draftroom-publish',
+    intro:'把定稿整理成发布草稿，人工预览后上线，再核对页面并回填。',
+    how:['新文章注明栏目，更新已有文章时附上原网址和审核通过的定稿。','逐项预览标题、图片、表格、目录和链接，由有发布权限的同事确认上线。','查看读者实际打开的页面。核对无误后，将链接、日期和状态填回总表。'],
+    modes:[
+      ['准备草稿','请将[审核通过的定稿]整理成[新文章或原文更新]的发布草稿，目标是[栏目或原网址]。给出标题、摘要、正文和配图说明，并列出手机和电脑预览时要检查的内容。只准备草稿，不执行上线。'],
+      ['上线后核查','请对照[定稿]核查[已发布页面内容]。检查正文、配图、目录和跳转链接。如有出入，请列出差异。完全一致时生成一行回填记录，包括文章标题、栏目、网址、发布日期和核查结果，不直接修改表格。']
+    ],ref:7
+  },
+  {
+    name:'旧文点检', glyph:'check', verb:'点检',
+    intro:'等待内容人员固定提示词，再打包成 Skill。',
+    how:['先在质量管理总表里选择需要检查的文章。','打开质量检查规范，复制点检提示词并附上正文和参考资料。','记录问题、依据和修改建议。业务规则有疑问时，先请业务负责人或主管确认。'],
+    modes:[['点检旧文','请检查[旧文内容]与[最新参考资料]是否一致。按读者需求、操作准确性、语言、结构和配图逐项核查。每个问题都请给出原文位置、读者可能遇到的困难、依据和建议改法。证据不够的地方请单独列出。']],ref:8
+  },
+  {
+    name:'临时修订', glyph:'history', verb:'修订', skill:'draftroom-revision',
+    intro:'纠错或更新已上线的文章。',
+    how:['附上原文和反馈，说明读者看到的内容与实际情况有什么差异。','核实变更生效时间和适用范围，查找共用说明或截图的文章。','整理修订稿，审核后再上线，并在总表中记录修改结果。'],
+    modes:[['核对修改范围','请根据[反馈和确认依据]检查[文章]。列出需要修改的位置、关联文章和建议更新的截图。先给出修改范围，等我确认后再提供完整修订稿和变更说明。不要直接改线上页面。']],ref:6
   }
-  input.oninput = () => {
-    const query = input.value.trim().toLowerCase();
-    $('#result').innerHTML = list.map((item,i) =>
-      [item.name,item.about,item.prompt,...(item.items || [])].join(' ').toLowerCase().includes(query)
-      ? '<button class="row" data-open="'+i+'">'+icon(item.icon)+item.name+icon('go')+'</button>' : ''
-    ).join('') || '<p>没找到相关工具，试试更短的关键词。</p>';
+];
+
+const docs = [
+  ['质量管理总表','领取文章、查看点检和审核进度、回填发布结果',[]],
+  ['写作规范与范例','语言、文章结构、配图与验收',[
+    '开头先回答读者最着急的问题。不同情况的操作不同，就分别给出入口。',
+    '例如，介绍怎样导出报告时，可以分成「只导出一份」和「批量导出」两条路径。',
+    '截图紧跟操作，标明需要点击的位置。最后说明读者会看到什么，例如「下载完成后，在下载列表中找到报告」。'
+  ]],
+  ['质量检查规范','检查读者需求、语言、事实、结构和素材',[
+    '读者能在开头判断这篇文章是否适合自己吗？',
+    '按照步骤实际走一遍，按钮名称、页面状态和结果是否一致？',
+    '截图是否清晰，是否已遮住个人信息？中英文的数字、条件和限制是否一致？'
+  ]],
+  ['点检、审核与发布 SOP','稿件交接、修改意见和发布确认',[
+    '内容人员核对原文与现行规则，向业务方确认疑问，把结论写进核查记录。',
+    '编辑复核依据和图文，对具体段落提出修改意见。内容人员改好后再提交。',
+    '收到发布确认后，预览正式稿并上线。打开最终页面核查，再更新总表。'
+  ]],
+  ['跨文章核查表','查找同一处改动影响的其他文章',[
+    '示例变更　「导出」按钮移入「更多」菜单。','《如何下载月报》　更新第 2 步和按钮截图。','《批量保存报告》　检查菜单路径和相关链接。'
+  ]],
+  ['文档版本跟踪','查找当前使用的规范、提示词和记录模板',[
+    '写作规范 v2.1　新增针对不同读者的快捷入口。','检查清单 v1.3　新增手机端预览。','修订模板 v1.1　增加关联文章和复核日期。'
+  ]],
+  ['临时修订 SOP','提交纠错需求，核对关联页面和修订记录',[
+    '记录原文位置、反馈内容和验证依据。','以按钮改名为例，同步检查正文、图片标注和其他文章的引用。','修订稿审核通过后再替换，保留改动前后的说明。'
+  ]],
+  ['发布与回填 SOP','新建文章、更新原文及上线后核查',[
+    '新建时确认分类。更新时核对旧网址，避免重复创建。','在手机和电脑上预览，逐一打开目录、正文链接和配图。','上线后核对实际页面，将标题、栏目、地址、日期和核查结果回填到总表。'
+  ]],
+  ['点检提示词与记录模板','检查旧文并统一记录问题',[
+    '记录项目　文章、原文位置、问题、依据、建议、处理状态。','示例　《导出报告》第 2 步仍显示旧按钮，读者无法找到入口。对照新版界面后，更新操作路径和截图。'
+  ]],
+  ['发布后回填','对照文章分类和上线结果，补全记录',[
+    '示例文章　《如何重置通知设置》','所属栏目　账号与偏好','核查结果　目录、截图和操作路径一致。','状态　已上线，已完成回填。'
+  ]]
+];
+const queue = [
+  ['A-01','如何导出月报','待点检',3],
+  ['A-02','批量保存报告','待修订',4],
+  ['A-03','设置通知频率','编辑审核中',1],
+  ['A-04','如何重置通知设置','已回填',2]
+];
+const modal = $('#panel');
+const body = $('#inner');
+const glyph = job => '<span class="icon">'+icon(job.glyph)+'</span>';
+const action = (key,id,label,css='',symbol='') =>
+  '<button type="button" class="'+css+'" data-'+key+'="'+id+'">'+(symbol?icon(symbol):'')+label+'</button>';
+const row = (key,id,title,info,symbol='doc') =>
+  action(key,id,title+'<span>'+info+'</span>'+icon('go'),'row',symbol);
+const install = id => '<div class="actions install">'+
+  action('package',id,'获取安装包','primary','download')+
+  action('install',id,'复制安装指令','outline','copy')+'</div>';
+function card(job,id) {
+  const content = job.locked ?
+    '<span class="tag">'+icon('lock')+'编辑专用</span><div class="lockedNote">'+icon('lock')+'编辑反馈意见并确认能否发布</div><div class="follow">内容人员根据审核意见修改稿件</div>' :
+    '<span class="tag">$'+job.skill+'</span>'+install(id)+'<div class="quick">'+
+    action('job',id,'使用方法','','book')+action('prompt',id,'复制'+job.verb+'提示词','','copy')+'</div>';
+  return '<article class="card c'+id+(job.locked?' locked" aria-disabled="true':'')+'">'+
+    '<div class="iconrow">'+glyph(job)+'<span class="label">STEP 0'+(id+1)+'</span></div>'+
+    '<h2>'+job.name+'</h2><p>'+job.intro+'</p>'+content+'</article>';
+}
+function side(id) {
+  const job = jobs[id];
+  return '<article class="side c'+id+'">'+action('job',id,glyph(job)+'<span><b>'+job.name+'</b><span class="desc">'+job.intro+'</span></span>'+icon('go'),'sideLink')+(job.skill?install(id):'')+'</article>';
+}
+function resource(id) {
+  const [name,desc]=docs[id];
+  return action('doc',id,'<span><b>'+name+'</b><span class="desc">'+desc+'</span></span><span class="open-label">'+(id?'查看':'查看总表')+'</span>','resource'+(id?'':' featured'),[0,4,9].includes(id)?'grid':'doc');
+}
+$('#cards').innerHTML=jobs.slice(0,3).map(card).join('');
+$('#others').innerHTML=side(3)+side(4);
+$('#resources').innerHTML=[0,1,2].map(resource).join('');
+$('#more-list').innerHTML=docs.slice(3).map((_,i)=>resource(i+3)).join('');
+paint();
+
+const ordered = values => '<ol>'+values.map(v=>'<li>'+v+'</li>').join('')+'</ol>';
+const historyStack = [];
+let current;
+function display(title,html) {
+  $('#title').textContent=title;
+  $('#status').textContent='';
+  body.innerHTML=html;
+  if (historyStack.length) body.insertAdjacentHTML('afterbegin',action('back',1,'‹ 返回上一级','back'));
+  paint();
+  if(!modal.open) modal.showModal();
+  modal.scrollTop=0;
+  $('#close').focus({preventScroll:true});
+}
+function navigate(render,remember=true) {
+  if(modal.open && remember && current) historyStack.push(current);
+  current=render;
+  render();
+}
+$('#close').onclick=()=>modal.close();
+modal.onclose=()=>{historyStack.length=0;current=null;body.replaceChildren()};
+if(ui.backdropDismiss) modal.addEventListener('click',event=>{
+  if(event.target!==modal)return;
+  const box=modal.getBoundingClientRect();
+  if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom) modal.close();
+});
+function textFor(id,mode=0) {
+  const job=jobs[id];
+  return (job.skill?'请用 $'+job.skill+' 执行以下任务。\n':'')+job.modes[mode][1];
+}
+function sample(id) {
+  const job=jobs[id];
+  return ['---','name: '+job.skill,'description: '+job.name+'。用于整理帮助中心文章和核查材料，仅生成示例稿件。','---','','# '+job.name,'',
+    '仅使用用户提供的资料。资料欠缺时指出缺口，不能把假设写成事实。禁止访问账号、修改线上内容或发送消息。','',
+    ...job.how.map((h,i)=>(i+1)+'. '+h),'',...job.modes.flatMap(([name,text])=>['## '+name,'',text,''])].join('\n');
+}
+function installText(id) {
+  const skill=jobs[id].skill;
+  return '请先让我附上 '+skill+' 的示例 SKILL.md。核对名称和内容后，帮我将文件安装到个人技能目录的 '+skill+' 文件夹中。若已存在同名版本，请先列出差异，等我确认再更新。只安装这个示例，不执行文档任务。完成后告诉我如何调用。';
+}
+function pack(id) {
+  display(jobs[id].name+' · 示例安装包','<p>这是可下载的单文件示例 Skill，只包含文字说明。下载后把文件和安装指令一起发给 Codex。</p><h3>$'+jobs[id].skill+'</h3><div class="actions">'+action('download',id,'下载 SKILL.md','primary','download')+action('install',id,'复制安装指令','outline','copy')+'</div><details class="source"><summary>查看文件内容</summary><div class="prompt"></div></details>');
+  $('.source .prompt').textContent=sample(id);
+}
+function download(id) {
+  const url=URL.createObjectURL(new Blob([sample(id)],{type:'text/markdown;charset=utf-8'}));
+  const a=document.createElement('a');
+  a.href=url;a.download='SKILL.md';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function detail(id,mode=0) {
+  const job=jobs[id];
+  if(job.locked)return;
+  const tabs=job.modes.length>1?'<div class="modes">'+job.modes.map(([label],i)=>action('mode',id+','+i,label,i===mode?'outline':'plain')).join('')+'</div>':'';
+  display(job.name,(job.skill?install(id):'<p>'+job.intro+'</p>')+'<h3>使用方法</h3>'+ordered(job.how)+
+    '<h3>任务提示词</h3>'+tabs+'<div class="prompt"></div><div class="actions">'+
+    action('prompt',id+','+mode,'复制'+job.verb+'提示词','primary','copy')+
+    action('doc',job.ref,'配套资料','outline','book')+'</div><small>将方括号里的示例换成你的任务信息，再发给助手。</small>');
+  $('.prompt').textContent=textFor(id,mode);
+}
+function documentView(id) {
+  let content=ordered(docs[id][2]);
+  if(id===0) content='<p>示例任务 · 选择一篇文章，查看下一步。</p>'+queue.map(([code,name,status],i)=>row('record',i,code+'　'+name,status,'grid')).join('');
+  else if(id===8) content+=action('prompt',3,'复制点检提示词','primary','copy');
+  else content+=row('doc',0,'质量管理总表','查看示例','grid');
+  display(docs[id][0],content+'<small>Draftroom 演示资料，所有记录均为虚构示例。</small>');
+}
+function record(id) {
+  const [code,name,status,job]=queue[id];
+  const next=['对照当前界面，核对导出步骤和文件格式。','更新菜单名称，检查其他文章是否也用到了这张截图。','编辑正在核对术语和配图。收到意见后，由作者完善稿件。','已核对线上页面并登记结果。'][id];
+  display(code+' · '+name,'<span class="tag">'+status+'</span><p>'+next+'</p><h3>相关操作</h3>'+
+    (job===1?row('doc',2,'质量检查规范','查看'):id===3?row('doc',9,'发布后回填','查看示例'):row('job',job,jobs[job].name,'查看方法',jobs[job].glyph)));
+}
+function manual(){
+  display('内容团队工作手册','<p>写新稿从「帮助文档写作」开始。已有文章需要检查或纠错时，可以直接选「旧文点检」或「临时修订」。</p>'+
+    row('doc',0,'质量管理总表','查看任务','grid')+row('job',0,jobs[0].name,'新稿与重写','pen')+
+    row('doc',3,'送审与交接','了解分工','review')+row('job',2,jobs[2].name,'草稿与回填','send')+
+    row('job',3,jobs[3].name,'记录问题','check')+row('job',4,jobs[4].name,'修订范围','history')+
+    '<small>这里使用示例文档和虚构记录，不连接真实业务系统。</small>');
+}
+function guide(){
+  display('第一次使用工作台','<h3>初次使用或更新 Skill</h3><p>点击「获取安装包」，下载示例 SKILL.md。将文件和复制的安装指令一起交给 Codex。不同技能请分别安装。</p><h3>日常写稿</h3><p>点击「使用方法」选择新稿或重写。复制任务提示词，补上选题或原文。旧文点检可以直接使用提示词。</p><h3>谁来核实业务问题？</h3><p>内容人员找业务负责人或主管核实，补齐稿件和依据后再送审。编辑复核技术内容、译文和配图，并反馈是否可以发布。</p><h3>如何试用？</h3><p>在资料导航里打开总表，选择示例文章查看下一步。本站不会修改或发布真实文章。</p>'+row('manual',1,'打开团队工作手册','查看流程','book'));
+}
+
+
+function search(value=''){
+  display('搜索任务或资料','<input id="query" aria-label="搜索关键词" placeholder="试试「写作」「审核」或「回填」"><div id="result"></div>');
+  const input=$('#query');
+  if(ui.searchField){input.type='search';input.autocomplete='off'}
+  input.value=value;
+  input.oninput=()=>{
+    const find=input.value.trim().toLowerCase();
+    const match=text=>text.toLowerCase().includes(find);
+    const rows=[];
+    if(match('使用指南 安装 下载 Skill'))rows.push(row('guide',1,'安装与使用指南','帮助','help'));
+    if(match('团队工作手册 任务'))rows.push(row('manual',1,'团队工作手册','流程','book'));
+    jobs.forEach((job,i)=>{
+      if(!job.locked && match([job.name,job.intro,job.skill,job.how,job.modes,job.skill?'安装包 安装指令':''].join(' ')))rows.push(row('job',i,job.name,'使用方法',job.glyph));
+    });
+    docs.forEach(([name,desc,items],i)=>{
+      if(match([name,desc,items,i===3?'技术审核 编辑':''].join(' ')))rows.push(row('doc',i,name,'示例资料',i===0?'grid':'doc'));
+    });
+    $('#result').innerHTML=rows.join('')||'<p>没找到相关内容，试试「写作」或「发布」。</p>';
+    current=()=>search(input.value);
     paint();
   };
-  input.oninput();
-  input.focus();
-};
-if (ui.quickSearch) {
-  $('#search').title = '搜索工具（/、Ctrl+K 或 ⌘K）';
-  $('#search').setAttribute('aria-keyshortcuts', '/ Control+k Meta+k');
+  input.oninput();input.focus();
 }
-document.addEventListener('keydown',e => {
-  if (dialog.open || e.isComposing || e.altKey || e.defaultPrevented || e.repeat) return;
-  const shortcut = ui.quickSearch && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'k';
-  if (shortcut || (e.key==='/' && !e.ctrlKey && !e.metaKey)) {
-    e.preventDefault();
-    $('#search').click();
+let timer;
+async function copyText(text,feedback){
+  try {await navigator.clipboard.writeText(text)}
+  catch {
+    navigate(()=>{display('请复制下方文字','<textarea rows="8" aria-label="复制内容" readonly></textarea>');
+      const area=$('textarea');area.value=text;area.select()});
+    return;
+  }
+  const label=modal.open?$('#status'):$('#toast');
+  clearTimeout(timer);
+  label.textContent=feedback;label.classList.add('show');
+  timer=setTimeout(()=>{label.textContent='';label.classList.remove('show')},2000);
+}
+document.addEventListener('click',event=>{
+  const b=event.target.closest('button');
+  if(!b)return;
+  const d=b.dataset;
+  if(b.id==='search')navigate(()=>search());
+  if(b.id==='manual'||d.manual)navigate(manual);
+  if(b.id==='help'||d.guide)navigate(guide);
+  if(d.back && historyStack.length)navigate(historyStack.pop(),false);
+  if(d.job)navigate(()=>detail(Number(d.job)));
+  if(d.doc)navigate(()=>documentView(Number(d.doc)));
+  if(d.record)navigate(()=>record(Number(d.record)));
+  if(d.mode)navigate(()=>detail(...d.mode.split(',').map(Number)),false);
+  if(d.package)navigate(()=>pack(Number(d.package)));
+  if(d.download)download(Number(d.download));
+  if(d.install)copyText(installText(Number(d.install)),'安装指令已复制');
+  if(d.prompt)copyText(textFor(...d.prompt.split(',').map(Number)),'任务提示词已复制');
+});
+if(ui.quickSearch)$('#search').setAttribute('aria-keyshortcuts','/ Control+k Meta+k');
+document.addEventListener('keydown',event=>{
+  if(modal.open||event.isComposing||event.altKey||event.repeat||event.defaultPrevented)return;
+  const modifier=event.ctrlKey||event.metaKey;
+  if((event.key==='/'&&!modifier)||(ui.quickSearch&&modifier&&!event.shiftKey&&event.key.toLowerCase()==='k')){
+    event.preventDefault();navigate(()=>search());
   }
 });
-$('#help').onclick = () => show('使用指南','<ol><li>填写文章主题，或直接选一个创作步骤。</li><li>打开「预览与编辑」，把方括号里的内容换成你的素材，再复制给写作助手。</li><li>发布前打开自查清单，逐项检查。主题和勾选进度会在刷新页面时清空。</li></ol><p>页面不会主动上传内容。粘贴给其他工具前，请先检查是否包含敏感信息。</p>');
-function highlightLink() {
-  let current = location.hash || '#home';
-  const height = document.documentElement.scrollHeight;
-  if (ui.scrollNavigation && height > window.innerHeight + 2) {
-    const end = window.scrollY + window.innerHeight >= height - 2;
-    const visible = $('#library').getBoundingClientRect().top <= window.innerHeight * 0.45;
-    current = end || visible ? '#library' : '#home';
-  }
-  document.querySelectorAll('nav a').forEach(a => {
-    a.classList.toggle('current',a.hash === current);
-    if (a.hash === current) a.setAttribute('aria-current', 'location');
-    else a.removeAttribute('aria-current');
+function highlightLink(){
+  const bottom=innerHeight+scrollY>=document.documentElement.scrollHeight-2;
+  const inLibrary=ui.scrollNavigation&&document.documentElement.scrollHeight>innerHeight+2?
+    bottom||$('#library').getBoundingClientRect().top<innerHeight*.45:location.hash==='#library';
+  document.querySelectorAll('nav a').forEach(a=>{
+    const active=(a.hash==='#library')===inLibrary;
+    a.classList.toggle('current',active);
+    if(active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
   });
 }
-if (ui.scrollNavigation) {
+if(ui.scrollNavigation){
   window.addEventListener('scroll',highlightLink,{passive:true});
   window.addEventListener('resize',highlightLink);
 }
 window.addEventListener('hashchange',highlightLink);
+$('#more').addEventListener('toggle',highlightLink);
 highlightLink();

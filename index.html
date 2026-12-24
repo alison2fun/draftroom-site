@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="icon" href="flight.svg" type="image/svg+xml">
   <title>Draftroom · 内容工作台</title>
   <link rel="stylesheet" href="style.css">
@@ -13,26 +15,31 @@
   <header>
     <div class="wrap bar">
       <a class="brand" href="#home"><b>Draftroom</b><span>内容工作台</span></a>
-      <nav><a href="#home">创作流程</a><a href="#library">写作工具</a></nav>
+      <nav><a href="#home">工作流程</a><a href="#library">资料导航</a></nav>
       <div class="tools">
-        <button id="search" aria-label="搜索工具"><i data-i="search"></i><span>搜索工具</span><kbd>/</kbd></button>
+        <button id="search" aria-label="搜索任务或资料"><i data-i="search"></i><span>搜索任务或资料</span><kbd>/</kbd></button>
         <button id="help"><i data-i="help"></i>使用指南</button>
       </div>
     </div>
   </header>
   <main class="wrap" id="home">
     <section class="hero">
-      <h1>今天想写什么？</h1>
-      <p>选好主题，再挑一份适合当前进度的提示词。</p>
-      <button class="manual" id="topic"><i data-i="pen"></i><span>填写文章主题</span></button>
+      <h1>内容团队工作流程</h1>
+      <p>首次使用时，先获取安装包。装好 Skill 后，复制提示词开始任务。</p>
+      <button class="manual" id="manual"><i data-i="book"></i>打开团队工作手册</button>
       <img src="flight.svg" alt="">
     </section>
     <div id="cards"></div>
+    <div class="other" id="others"></div>
     <section id="library">
-      <div class="heading"><h2>写作工具</h2><small>本次进度仅在当前页保留</small></div>
+      <div class="heading"><h2>资料导航</h2><small>演示版 · 点击卡片查看示例资料</small></div>
       <div id="resources"></div>
+      <details id="more">
+        <summary><span>更多资料（7）</span><span>收起更多资料</span></summary>
+        <div id="more-list"></div>
+      </details>
     </section>
-    <footer><b>Draftroom</b><a href="#home">返回顶部 ↑</a></footer>
+    <footer>Draftroom　/　内容工作台<a href="#home">返回顶部 ↑</a></footer>
   </main>
   <dialog id="panel" aria-labelledby="title">
     <button id="close" aria-label="关闭"><i data-i="close"></i></button>
