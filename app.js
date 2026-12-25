@@ -51,10 +51,16 @@ const jobs = [
     ],ref:7
   },
   {
-    name:'旧文点检', glyph:'check', verb:'点检',
-    intro:'等待内容人员固定提示词，再打包成 Skill。',
-    how:['先在质量管理总表里选择需要检查的文章。','打开质量检查规范，复制点检提示词并附上正文和参考资料。','记录问题、依据和修改建议。业务规则有疑问时，先请业务负责人或主管确认。'],
-    modes:[['点检旧文','请检查[旧文内容]与[最新参考资料]是否一致。按读者需求、操作准确性、语言、结构和配图逐项核查。每个问题都请给出原文位置、读者可能遇到的困难、依据和建议改法。证据不够的地方请单独列出。']],ref:8
+    name:'旧文点检', glyph:'check', verb:'点检', skill:'draftroom-inspect',
+    intro:'在段落旁给出建议，逐处对比修改前后。',
+    how:['从总表选择一篇文章，提供原稿、参考资料和适用的栏目规则。','先读文首的检查小结，再逐条回应建议。可以接受、跳过或写出具体改法。','有疑问时向负责人核实，并在对应建议下补充结论。让助手按回复改稿，保留原文和每次对比。','看过最新对比，明确确认后再关闭对应讨论。送审前单独做一次复核。'],
+    modes:[
+      ['开始点检','请对照[参考资料]检查[文章正文]，在工作稿前概括进度、优先处理的问题、检查范围和待核实项。分行说明读者任务、语言、事实、结构和配图各自检查到哪里。在对应段落下逐条编号，说明影响与建议。保留原稿。'],
+      ['按回复改稿','根据[建议编号和我的回复]修订[工作稿]。只改我采纳或指定的部分，逐处列出原句和新句，标为待复核。没有答复或缺少证据的内容保持原样，更新小结并保留讨论。'],
+      ['确认解决','对照[最新修改对比]和[我的确认清单]，仅将看过对比后明确确认的建议标为已解决。接受改法只代表可以动笔。列出仍待处理的编号，不继续改稿。'],
+      ['送审前复核','请复查[工作稿、配图和讨论记录]，对照[已核实的规则]找出错漏、失效入口和待确认事项。只报告结果，不修改或送审。'],
+      ['绑定栏目规则','请在这次对话中将[栏目名称]与[栏目规则正文]对应起来。概括适用范围，与通用写作要求核对。遇到冲突请列出来让我确认，其他栏目不要套用。']
+    ],ref:8
   },
   {
     name:'临时修订', glyph:'history', verb:'修订', skill:'draftroom-revision',
@@ -76,8 +82,9 @@ const docs = [
     '按照步骤实际走一遍，按钮名称、页面状态和结果是否一致？',
     '截图是否清晰，是否已遮住个人信息？中英文的数字、条件和限制是否一致？'
   ]],
-  ['点检、审核与发布 SOP','稿件交接、修改意见和发布确认',[
-    '内容人员核对原文与现行规则，向业务方确认疑问，把结论写进核查记录。',
+  ['点检、审核与发布 SOP','按评论改稿、复核和送审',[
+    '作者先查看点检小结，逐条回应建议。向业务方核实疑问后，补充依据再改稿。',
+    '核对每处修改对比，确认后关闭讨论。复核完成后由作者提交审核。',
     '编辑复核依据和图文，对具体段落提出修改意见。内容人员改好后再提交。',
     '收到发布确认后，预览正式稿并上线。打开最终页面核查，再更新总表。'
   ]],
@@ -93,8 +100,8 @@ const docs = [
   ['发布与回填 SOP','新建文章、更新原文及上线后核查',[
     '新建时确认分类。更新时核对旧网址，避免重复创建。','在手机和电脑上预览，逐一打开目录、正文链接和配图。','上线后核对实际页面，将标题、栏目、地址、日期和核查结果回填到总表。'
   ]],
-  ['点检提示词与记录模板','检查旧文并统一记录问题',[
-    '记录项目　文章、原文位置、问题、依据、建议、处理状态。','示例　《导出报告》第 2 步仍显示旧按钮，读者无法找到入口。对照新版界面后，更新操作路径和截图。'
+  ['点检提示词与记录模板','从文首小结到段落批注和修改对比',[
+    '工作稿前写明进度、优先事项、检查范围和待核实项。','按读者任务、语言、事实、结构和配图列出检查结果，无法核实的内容单独说明。','在原句旁记录建议、作者回复和改前改后对比。作者复核确认后再结束讨论。'
   ]],
   ['发布后回填','对照文章分类和上线结果，补全记录',[
     '示例文章　《如何重置通知设置》','所属栏目　账号与偏好','核查结果　目录、截图和操作路径一致。','状态　已上线，已完成回填。'
@@ -127,16 +134,34 @@ function card(job,id) {
 }
 function side(id) {
   const job = jobs[id];
-  return '<article class="side c'+id+'">'+action('job',id,glyph(job)+'<span><b>'+job.name+'</b><span class="desc">'+job.intro+'</span></span>'+icon('go'),'sideLink')+(job.skill?install(id):'')+'</article>';
+  const badge=id===3?stamp():icon('go');
+  return '<article '+(id===3?'id="inspect" ':'')+'class="side c'+id+'">'+action('job',id,glyph(job)+'<span><b>'+job.name+(id===3?' <small>V2.1</small>':'')+'</b><span class="desc">'+job.intro+'</span></span>'+badge,'sideLink')+install(id)+'<div class="quick">'+action('job',id,'使用方法','','book')+action('prompt',id,'复制'+job.verb+'提示词','','copy')+'</div></article>';
+}
+const releaseDay='2026-12-25';
+function fresh(now=Date.now()){
+  const elapsed=now-Date.parse(releaseDay+'T00:00:00+08:00');
+  return elapsed>=0 && elapsed<7*86400000;
+}
+function stamp(){
+  return '<span class="recent" hidden><strong>Updated</strong><time datetime="'+releaseDay+'">'+releaseDay.replaceAll('-','.')+'</time></span>';
 }
 function resource(id) {
   const [name,desc]=docs[id];
-  return action('doc',id,'<span><b>'+name+'</b><span class="desc">'+desc+'</span></span><span class="open-label">'+(id?'查看':'查看总表')+'</span>','resource'+(id?'':' featured'),[0,4,9].includes(id)?'grid':'doc');
+  return action('doc',id,'<span><b>'+name+'</b><span class="desc">'+desc+'</span></span><span class="open-label">'+([3,8].includes(id)?stamp():'')+(id?'查看':'查看总表')+'</span>','resource'+(id?'':' featured'),[0,4,9].includes(id)?'grid':'doc');
 }
 $('#cards').innerHTML=jobs.slice(0,3).map(card).join('');
 $('#others').innerHTML=side(3)+side(4);
-$('#resources').innerHTML=[0,1,2].map(resource).join('');
-$('#more-list').innerHTML=docs.slice(3).map((_,i)=>resource(i+3)).join('');
+$('#resources').innerHTML=[0,3,6].map(resource).join('');
+$('#more-list').innerHTML=[1,2,4,5,7,8,9].map(resource).join('');
+$('#manual').insertAdjacentHTML('afterend',stamp());
+$('#more summary span:first-child').insertAdjacentHTML('beforeend','<em class="recent" hidden>1 项有更新</em>');
+function refreshLabels(){
+  const show=fresh();
+  document.querySelectorAll('.recent').forEach(el=>el.hidden=!show);
+}
+refreshLabels();
+setInterval(refreshLabels,60000);
+document.addEventListener('visibilitychange',refreshLabels);
 paint();
 
 const ordered = values => '<ol>'+values.map(v=>'<li>'+v+'</li>').join('')+'</ol>';
@@ -192,18 +217,29 @@ function detail(id,mode=0) {
   const job=jobs[id];
   if(job.locked)return;
   const tabs=job.modes.length>1?'<div class="modes">'+job.modes.map(([label],i)=>action('mode',id+','+i,label,i===mode?'outline':'plain')).join('')+'</div>':'';
-  display(job.name,(job.skill?install(id):'<p>'+job.intro+'</p>')+'<h3>使用方法</h3>'+ordered(job.how)+
-    '<h3>任务提示词</h3>'+tabs+'<div class="prompt"></div><div class="actions">'+
-    action('prompt',id+','+mode,'复制'+job.verb+'提示词','primary','copy')+
-    action('doc',job.ref,'配套资料','outline','book')+'</div><small>将方括号里的示例换成你的任务信息，再发给助手。</small>');
+  const demo=id===3?row('example',1,'查看点检示例','如何导出月报','check'):'';
+  display(job.name+(id===3?' · V2.1':''),install(id)+'<h3>任务提示词</h3>'+tabs+'<div class="prompt"></div><div class="actions">'+
+    action('prompt',id+','+mode,'复制'+(id===3?job.modes[mode][0]:job.verb)+'提示词','primary','copy')+
+    action('doc',job.ref,'配套资料','outline','book')+'</div><small>将方括号里的示例换成你的任务信息，再发给助手。</small><h3>使用方法</h3>'+ordered(job.how)+demo);
+  body.querySelectorAll('[data-mode]').forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===mode)));
   $('.prompt').textContent=textFor(id,mode);
 }
 function documentView(id) {
   let content=ordered(docs[id][2]);
   if(id===0) content='<p>示例任务 · 选择一篇文章，查看下一步。</p>'+queue.map(([code,name,status],i)=>row('record',i,code+'　'+name,status,'grid')).join('');
-  else if(id===8) content+=action('prompt',3,'复制点检提示词','primary','copy');
+  else if(id===8) content+=row('example',1,'如何导出月报','试用评论改稿','check')+row('job',3,'选择任务提示词','五种操作','book');
+  else if(id===3) content+=row('job',3,'旧文点检','安装与使用','check')+row('doc',0,'质量管理总表','查看示例','grid');
   else content+=row('doc',0,'质量管理总表','查看示例','grid');
   display(docs[id][0],content+'<small>Draftroom 演示资料，所有记录均为虚构示例。</small>');
+}
+function example(step=0){
+  const progress=['1 条待处理','1 条待复核','1 条已解决','1 条保留原文'][step];
+  const before='点击右上角的「导出」。', after='打开右上角的「更多」，选择「导出月报」。';
+  const changed=step===1||step===2;
+  const preview=changed?'<p><b>改前</b>　'+before+'<br><b>改后</b>　'+after+'</p>':'';
+  const pick=(n,label,style='primary')=>action('stage',n,label,style);
+  const buttons=step===0?pick(1,'接受并改稿')+pick(3,'忽略','outline'):step===1?pick(2,'确认解决')+pick(0,'重新选择','outline'):pick(0,'再试一次','outline');
+  display('如何导出月报 · 点检示例','<h3>点检小结</h3><span class="tag">'+progress+'</span><p>优先检查第 2 步。已检查读者任务、语言、事实和结构。配图只核对了桌面版，手机端截图待补。</p><h3>工作稿 · 第 2 步</h3><div class="prompt">'+(changed?after:before)+'</div><p><b>助手建议</b>　新版页面把导出入口移到了「更多」里，建议写全菜单路径。</p>'+preview+'<div class="actions">'+buttons+'</div><small>仅演示本条建议的处理过程，不保存操作。</small>');
 }
 function record(id) {
   const [code,name,status,job]=queue[id];
@@ -215,11 +251,11 @@ function manual(){
   display('内容团队工作手册','<p>写新稿从「帮助文档写作」开始。已有文章需要检查或纠错时，可以直接选「旧文点检」或「临时修订」。</p>'+
     row('doc',0,'质量管理总表','查看任务','grid')+row('job',0,jobs[0].name,'新稿与重写','pen')+
     row('doc',3,'送审与交接','了解分工','review')+row('job',2,jobs[2].name,'草稿与回填','send')+
-    row('job',3,jobs[3].name,'记录问题','check')+row('job',4,jobs[4].name,'修订范围','history')+
+    row('job',3,jobs[3].name,'按评论改稿与复核','check')+row('job',4,jobs[4].name,'修订范围','history')+
     '<small>这里使用示例文档和虚构记录，不连接真实业务系统。</small>');
 }
 function guide(){
-  display('第一次使用工作台','<h3>初次使用或更新 Skill</h3><p>点击「获取安装包」，下载示例 SKILL.md。将文件和复制的安装指令一起交给 Codex。不同技能请分别安装。</p><h3>日常写稿</h3><p>点击「使用方法」选择新稿或重写。复制任务提示词，补上选题或原文。旧文点检可以直接使用提示词。</p><h3>谁来核实业务问题？</h3><p>内容人员找业务负责人或主管核实，补齐稿件和依据后再送审。编辑复核技术内容、译文和配图，并反馈是否可以发布。</p><h3>如何试用？</h3><p>在资料导航里打开总表，选择示例文章查看下一步。本站不会修改或发布真实文章。</p>'+row('manual',1,'打开团队工作手册','查看流程','book'));
+  display('第一次使用工作台','<h3>初次使用或更新 Skill</h3><p>点击「获取安装包」，下载示例 SKILL.md。将文件和复制的安装指令一起交给 Codex。不同技能请分别安装。</p><h3>日常写稿</h3><p>点击「使用方法」选择新稿或重写。复制任务提示词，补上选题或原文。旧文点检提供独立的示例 Skill。选择任务提示词，或打开月报示例体验改稿和确认过程。</p><h3>谁来核实业务问题？</h3><p>内容人员找业务负责人或主管核实，补齐稿件和依据后再送审。编辑复核技术内容、译文和配图，并反馈是否可以发布。</p><h3>如何试用？</h3><p>在资料导航里打开总表，选择示例文章查看下一步。本站不会修改或发布真实文章。</p>'+row('manual',1,'打开团队工作手册','查看流程','book'));
 }
 
 
@@ -270,6 +306,8 @@ document.addEventListener('click',event=>{
   if(d.job)navigate(()=>detail(Number(d.job)));
   if(d.doc)navigate(()=>documentView(Number(d.doc)));
   if(d.record)navigate(()=>record(Number(d.record)));
+  if(d.example)navigate(()=>example());
+  if(d.stage)navigate(()=>example(Number(d.stage)),false);
   if(d.mode)navigate(()=>detail(...d.mode.split(',').map(Number)),false);
   if(d.package)navigate(()=>pack(Number(d.package)));
   if(d.download)download(Number(d.download));

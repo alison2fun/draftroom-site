@@ -197,4 +197,16 @@ dialog .actions{margin-top:16px}
 }
 @media(max-width:400px){.brand span{display:none}.heading{flex-wrap:wrap}.heading small{font-size:11px}.actions button i{display:none}.featured{display:grid;grid-template-columns:auto 1fr}.featured .open-label{grid-column:1/-1;justify-self:stretch;text-align:center;margin:0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.recent:not([hidden]){display:inline-flex;flex-direction:column;align-items:center;gap:3px;vertical-align:middle;flex:none;color:#52657d;font:500 11px/1.45 system-ui,sans-serif;white-space:nowrap}
+.recent strong,em.recent:not([hidden]){border-radius:16px;background:#e1f7f0;color:#086854;font-size:12px;font-weight:650;padding:2px 9px}
+.hero .recent,.recent:is(em){margin-left:10px}
+.sideLink .recent{margin-left:auto;align-self:flex-start}
+.open-label .recent:not([hidden]){display:flex;margin-bottom:4px}
+.open-label{text-align:right}
+.sideLink small{font-size:12px;color:#98601c}
+.side .quick{margin-top:10px}
+#inspect{scroll-margin-top:90px}
+.modes button[aria-pressed="true"]{background:#ebf3ff;color:#174ec1;border-color:#a9c5ff}
+@media(max-width:980px){.sideLink{gap:9px}.resource{gap:9px}.desc{font-size:13px}.sideLink .recent{margin-left:auto}}
+@media(max-width:440px){.modes button{padding:6px 8px;font-size:13px}.sideLink .icon{width:34px;height:34px}.sideLink .recent{font-size:10px}.recent strong{padding:2px 6px}.side .quick i{display:none}.sideLink b{font-size:15px}}
 
